@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react';
-import { Alert, Button, OverlayTrigger, Spinner, Table, Tooltip } from 'react-bootstrap';
-import { FaTrash } from 'react-icons/fa';
+import { Alert, Button, Modal, OverlayTrigger, Spinner, Table, Tooltip } from 'react-bootstrap'; // adicionando Modal
+import { FaPlus, FaTrash } from 'react-icons/fa'; // adicionando ícones do botão de adicionar e remover
 import { formatarNumero, rankingPorMatriculas } from '../utils/dados';
 
 // API (json-server do projeto minhaappapi, porta 5000)
@@ -11,6 +11,7 @@ const InstituicaoEnsino = () => {
   const [instituicoesEnsino, setInstituicoesEnsino] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
+  const [mostrarModal, setMostrarModal] = useState(false);// nova linha do modal, o que controla o modal
 
   // GET: busca as instituições na API
   useEffect(() => {
@@ -60,9 +61,15 @@ const InstituicaoEnsino = () => {
 
   return (
     <>
-      <h2 className="mt-4 mb-3" style={{ color: 'black' }}>
+      <div className="d-flex justify-content-between align-items-center mt-4 mb-3">
+      <h2 className="m-0" style={{ color: 'black' }}>
         Instituições de Ensino
       </h2>
+
+      <Button variant="success" aria-label="Adicionar" onClick={() => setMostrarModal(true)}>
+        <FaPlus />
+      </Button>
+    </div>
 
       <p>
         As 10 instituições de ensino com maior número de matrículas na Paraíba.
@@ -124,6 +131,23 @@ const InstituicaoEnsino = () => {
           </tbody>
         </Table>
       )}
+      {/* Modal para adicionar Instituição de Ensino */}
+       <Modal show={mostrarModal} onHide={() => setMostrarModal(false)}> 
+        <Modal.Header closeButton>
+          <Modal.Title>Adicionar Instituição de Ensino</Modal.Title>
+        </Modal.Header>
+
+        <Modal.Body>OPA TA FUNCIONANDO </Modal.Body> 
+
+        <Modal.Footer>
+          <Button variant="secondary" onClick={() => setMostrarModal(false)}>
+            Fechar
+          </Button>
+           <Button variant="success">
+            Adicionar
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </>
   );
 };
