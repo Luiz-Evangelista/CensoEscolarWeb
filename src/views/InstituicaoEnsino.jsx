@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Modal, OverlayTrigger, Spinner, Table, Tooltip } from 'react-bootstrap'; // adicionando Modal
 import { FaPlus, FaTrash } from 'react-icons/fa'; // adicionando ícones do botão de adicionar e remover
 import { formatarNumero, rankingPorMatriculas } from '../utils/dados';
+import Search from '../components/Search'; // importando o componente Search
 
 // API (json-server do projeto minhaappapi, porta 5000)
 const API_URL = 'http://localhost:5000/instituicoesensino';
@@ -137,7 +138,9 @@ const InstituicaoEnsino = () => {
           <Modal.Title>Adicionar Instituição de Ensino</Modal.Title>
         </Modal.Header>
 
-        <Modal.Body>OPA TA FUNCIONANDO </Modal.Body> 
+        <Modal.Body>
+          <Search />
+        </Modal.Body>
 
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setMostrarModal(false)}>
