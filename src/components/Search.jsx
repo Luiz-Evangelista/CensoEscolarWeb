@@ -26,7 +26,7 @@ export default function Search({ onSubmit, initialValues = valoresIniciais }) {
   const [erroApi, setErroApi] = useState('');
   const [erroEnvio, setErroEnvio] = useState('');
 
-  // Busca os estados e municípios disponibilizados pelo DataApp
+  // Busca todos os estados e municípios disponibilizados pelo DataApp
   useEffect(() => {
     Promise.all([
       fetch(`${API_URL}/estados`).then((response) => {
@@ -43,20 +43,11 @@ export default function Search({ onSubmit, initialValues = valoresIniciais }) {
       })
     ])
       .then(([dadosEstados, dadosMunicipios]) => {
-        // Mantém somente a Paraíba na lista de estados
-        const paraiba = dadosEstados.filter(
-          (estado) => estado.sigla === 'PB'
-        );
+        // Disponibiliza todos os estados brasileiros
+        setEstados(dadosEstados);
 
-        setEstados(paraiba);
-
-        // Mantém somente os municípios pertencentes à Paraíba
-        const municipiosPB = dadosMunicipios.filter(
-          (municipio) =>
-            Number(municipio.uf_id) === Number(paraiba[0]?.id)
-        );
-
-        setMunicipios(municipiosPB);
+        // Disponibiliza todos os municípios brasileiros
+        setMunicipios(dadosMunicipios);
       })
       .catch((error) => {
         console.error('Erro ao carregar dados:', error);
