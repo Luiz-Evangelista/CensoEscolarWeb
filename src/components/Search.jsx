@@ -43,10 +43,12 @@ export default function Search({ onSubmit, initialValues = valoresIniciais }) {
       })
     ])
       .then(([dadosEstados, dadosMunicipios]) => {
-        // Disponibiliza todos os estados brasileiros
-        setEstados(dadosEstados);
+        // Organiza todos os estados brasileiros em ordem alfabética
+        const estadosOrdenados = [...dadosEstados].sort((a, b) =>
+          a.nome.localeCompare(b.nome, 'pt-BR')
+        );
 
-        // Disponibiliza todos os municípios brasileiros
+        setEstados(estadosOrdenados);
         setMunicipios(dadosMunicipios);
       })
       .catch((error) => {
