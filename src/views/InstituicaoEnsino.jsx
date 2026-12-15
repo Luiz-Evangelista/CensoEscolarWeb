@@ -1,21 +1,29 @@
 
 import { useEffect, useState } from 'react';
-import { Alert, Button, Modal, OverlayTrigger, Spinner, Table, Tooltip } from 'react-bootstrap'; // adicionando Modal
-import { FaPlus, FaTrash } from 'react-icons/fa'; // adicionando ícones do botão de adicionar e remover
+import {
+  Alert,
+  Button,
+  Modal,
+  OverlayTrigger,
+  Spinner,
+  Table,
+  Tooltip
+} from 'react-bootstrap';
+import { FaPlus, FaTrash, FaEdit } from 'react-icons/fa';
 import { formatarNumero, rankingPorMatriculas } from '../utils/dados';
-import Search from '../components/Search'; // importando o componente Search
+import Search from '../components/Search';
 
-// API (json-server do projeto minhaappapi, porta 5000)
 const API_URL = 'http://localhost:5000/instituicoesensino';
 
 const InstituicaoEnsino = () => {
   const [instituicoesEnsino, setInstituicoesEnsino] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
-  const [mostrarModal, setMostrarModal] = useState(false);// nova linha do modal, o que controla o modal
+  const [mostrarModal, setMostrarModal] = useState(false);
+  const [instituicaoEditando, setInstituicaoEditando] = useState(null);
 
-  // GET: busca as instituições na API
-  useEffect(() => {
+  // Busca as instituições cadastradas na API
+  const carregarInstituicoes = () => {
     fetch(API_URL)
       .then((response) => {
         if (!response.ok) {
@@ -25,37 +33,99 @@ const InstituicaoEnsino = () => {
       })
       .then((dados) => setInstituicoesEnsino(dados))
       .catch((error) => {
-        console.log('Erro ao buscar as IEs.', error);
-        setErro('Não foi possível carregar as instituições. A API (porta 5000) está ligada?');
+        console.error('Erro ao buscar as instituições:', error);
+        setErro('Não foi possível carregar as instituições.');
       })
       .finally(() => setCarregando(false));
+  };
+
+  useEffect(() => {
+    carregarInstituicoes();
   }, []);
 
-  // 10 IEs com mais matrículas totais (qt_mat_bas) de toda a Paraíba
+  // Seleciona as dez instituições com mais matrículas
   const top10 = rankingPorMatriculas(instituicoesEnsino, 10);
 
-  // DELETE: pede confirmação e só tira da tabela se a API responder com sucesso
+  // Abre o modal para cadastrar uma nova instituição
+  const abrirCadastro = () => {
+    setInstituicaoEditando(null);
+    setMostrarModal(true);
+  };
+
+  // Abre o modal com os dados da instituição selecionada
+  const abrirEdicao = (instituicao) => {
+    setInstituicaoEditando(instituicao);
+    setMostrarModal(true);
+  };
+
+  // Fecha o modal e limpa a instituição em edição
+  const fecharModal = () => {
+    setMostrarModal(false);
+    setInstituicaoEditando(null);
+  };
+
+  // Cadastra uma instituição ou atualiza os dados existentes
+  const salvarInstituicao = async (dados) => {
+    const editando = Boolean(instituicaoEditando);
+
+    const url = editando
+      ? `${API_URL}/${instituicaoEditando.id}`
+      : API_URL;
+
+    const response = await fetch(url, {
+      method: editando ? 'PUT' : 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(editando ? { ...instituicaoEditando, ...dados } : dados)
+    });
+
+    if (!response.ok) {
+      throw new Error('Não foi possível salvar a instituição.');
+    }
+
+    const instituicaoSalva = await response.json();
+
+    // Atualiza a lista local após a resposta da API
+    if (editando) {
+      setInstituicoesEnsino((anteriores) =>
+        anteriores.map((ie) =>
+          ie.id === instituicaoSalva.id ? instituicaoSalva : ie
+        )
+      );
+    } else {
+      setInstituicoesEnsino((anteriores) => [
+        ...anteriores,
+        instituicaoSalva
+      ]);
+    }
+
+    setErro(null);
+    fecharModal();
+  };
+
+  // Remove uma instituição após confirmação
   const removerHandleClick = (id) => {
     if (!window.confirm('Deseja realmente remover esta Instituição de Ensino?')) {
       return;
     }
 
     fetch(`${API_URL}/${id}`, {
-      method: 'DELETE',
+      method: 'DELETE'
     })
       .then((response) => {
         if (!response.ok) {
           throw new Error(`Status ${response.status}`);
         }
 
-        // Remove a IE da lista local sem recarregar da API
         setInstituicoesEnsino((anteriores) =>
           anteriores.filter((ie) => ie.id !== id)
         );
+
         setErro(null);
       })
       .catch((error) => {
-        console.log('Erro ao remover a IE.', error);
+        console.error('Erro ao remover a instituição:', error);
         setErro('Não foi possível remover a instituição.');
       });
   };
@@ -63,14 +133,18 @@ const InstituicaoEnsino = () => {
   return (
     <>
       <div className="d-flex justify-content-between align-items-center mt-4 mb-3">
-      <h2 className="m-0" style={{ color: 'black' }}>
-        Instituições de Ensino
-      </h2>
+        <h2 className="m-0" style={{ color: 'black' }}>
+          Instituições de Ensino
+        </h2>
 
-      <Button variant="success" aria-label="Adicionar" onClick={() => setMostrarModal(true)}>
-        <FaPlus />
-      </Button>
-    </div>
+        <Button
+          variant="success"
+          aria-label="Adicionar"
+          onClick={abrirCadastro}
+        >
+          <FaPlus />
+        </Button>
+      </div>
 
       <p>
         As 10 instituições de ensino com maior número de matrículas na Paraíba.
@@ -113,41 +187,71 @@ const InstituicaoEnsino = () => {
                 <td>{formatarNumero(ie.qt_mat_inf)}</td>
                 <td>{formatarNumero(ie.qt_mat_fund)}</td>
                 <td>{formatarNumero(ie.qt_mat_med)}</td>
+
                 <td>
-                  <OverlayTrigger
-                    placement="top"
-                    overlay={<Tooltip>Remover</Tooltip>}
-                  >
-                    <Button
-                      variant="danger"
-                      size="sm"
-                      onClick={() => removerHandleClick(ie.id)}
+                  <div className="d-flex gap-2">
+                    <OverlayTrigger
+                      placement="top"
+                      overlay={<Tooltip>Editar</Tooltip>}
                     >
-                      <FaTrash />
-                    </Button>
-                  </OverlayTrigger>
+                      <Button
+                        variant="warning"
+                        size="sm"
+                        onClick={() => abrirEdicao(ie)}
+                      >
+                        <FaEdit />
+                      </Button>
+                    </OverlayTrigger>
+
+                    <OverlayTrigger
+                      placement="top"
+                      overlay={<Tooltip>Remover</Tooltip>}
+                    >
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        onClick={() => removerHandleClick(ie.id)}
+                      >
+                        <FaTrash />
+                      </Button>
+                    </OverlayTrigger>
+                  </div>
                 </td>
               </tr>
             ))}
           </tbody>
         </Table>
       )}
-      {/* Modal para adicionar Instituição de Ensino */}
-       <Modal show={mostrarModal} onHide={() => setMostrarModal(false)}> 
+
+      {/* Modal utilizado para cadastrar e editar instituições */}
+      <Modal show={mostrarModal} onHide={fecharModal}>
         <Modal.Header closeButton>
-          <Modal.Title>Adicionar Instituição de Ensino</Modal.Title>
+          <Modal.Title>
+            {instituicaoEditando
+              ? 'Editar Instituição de Ensino'
+              : 'Adicionar Instituição de Ensino'}
+          </Modal.Title>
         </Modal.Header>
 
         <Modal.Body>
-          <Search />
+          <Search
+            key={instituicaoEditando?.id || 'novo'}
+            initialValues={instituicaoEditando || undefined}
+            onSubmit={salvarInstituicao}
+          />
         </Modal.Body>
 
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setMostrarModal(false)}>
-            Fechar
+          <Button variant="danger" onClick={fecharModal}>
+            Cancelar
           </Button>
-           <Button variant="success">
-            Adicionar
+
+          <Button
+            variant="success"
+            type="submit"
+            form="formInstituicao"
+          >
+            {instituicaoEditando ? 'Salvar alterações' : 'Adicionar'}
           </Button>
         </Modal.Footer>
       </Modal>
